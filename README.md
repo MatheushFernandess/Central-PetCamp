@@ -9,6 +9,7 @@ O projeto tem como objetivo centralizar, validar e fortalecer a conexão entre O
 ## Equipe e Orientação
 
 * **Alunos:** Camila Mendes Ferreira, Camille dos Santos de Oliveira Ferreira e Matheus Henrique Fernandes da Silva
+* **Orientador:** Carlos Eduardo Beluzo
 * **Curso:** Tecnologia em Análise e Desenvolvimento de Sistemas (TADS) - IFSP Câmpus Campinas
 * **Período:** 1º Semestre de 2026
 
@@ -43,12 +44,12 @@ Ao iniciar, o programa prepara as estruturas em memória, verifica os arquivos e
 
 O **Code::Blocks** é uma IDE (Ambiente de Desenvolvimento Integrado) que permite editar códigos-fonte e gerenciar projetos em C/C++, utilizando um compilador como o **GNU GCC** para gerar o programa executável.
 
-* **Página oficial de downloads:** [https://www.codeblocks.org/downloads/binaries/](https://www.codeblocks.org/downloads/binaries/)
+* **Página oficial de downloads:** [Página oficial de versões binárias do Code::Blocks](https://www.codeblocks.org/downloads/binaries/)
 
 ### Windows
 Para ambientes Windows, a forma mais simples é instalar o pacote do Code::Blocks que já inclui o compilador **MinGW / GNU GCC**:
 
-1. Acesse a [página oficial de versões binárias](https://www.codeblocks.org/downloads/binaries/).
+1. Acesse a [página oficial de versões binárias do Code::Blocks](https://www.codeblocks.org/downloads/binaries/).
 2. Na seção **Microsoft Windows (64 bit)**, baixe o instalador terminado em `mingw-setup.exe` (por exemplo, `codeblocks-25.03mingw-setup.exe`).
 3. Execute o instalador `.exe` e avance mantendo os componentes padrão selecionados, garantindo que o **MinGW / GCC** esteja marcado.
 4. Ao finalizar, abra o **Code::Blocks**.
@@ -59,7 +60,7 @@ Para ambientes Windows, a forma mais simples é instalar o pacote do Code::Block
 
 Para configurar o ambiente no macOS:
 
-1. Acesse a [página oficial de versões binárias](https://www.codeblocks.org/downloads/binaries/) e baixe o arquivo `.dmg` na seção **Mac** (ou utilize o compilador diretamente pelo Terminal).
+1. Acesse a [página oficial de versões binárias do Code::Blocks](https://www.codeblocks.org/downloads/binaries/) e baixe o arquivo `.dmg` na seção **Mac** (ou utilize o compilador diretamente pelo Terminal).
 2. Instale as ferramentas de linha de comando da Apple executando no **Terminal**:
    ```bash
    xcode-select --install
@@ -157,9 +158,9 @@ Central-PetCamp/
 
 ## Referências Oficiais
 
-* **Code::Blocks IDE - Documentação e Downloads Oficiais:** [https://www.codeblocks.org/downloads/binaries/](https://www.codeblocks.org/downloads/binaries/)
-* **GNU Compiler Collection (GCC) - Documentação Oficial:** [https://gcc.gnu.org/onlinedocs/](https://gcc.gnu.org/onlinedocs/)
-* **MinGW-w64 - Ambiente GCC para Windows:** [https://www.mingw-w64.org/](https://www.mingw-w64.org/)
-* **ISO/IEC 9899 - Especificação Oficial da Linguagem de Programação C:** [https://www.iso.org/standard/74528.html](https://www.iso.org/standard/74528.html)
-* **Brasil - Lei Geral de Proteção de Dados Pessoais (LGPD - Lei nº 13.709/2018):** [https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)
-* **Instituto Federal de Educação, Ciência e Tecnologia de São Paulo (IFSP Câmpus Campinas):** [https://cmp.ifsp.edu.br/](https://cmp.ifsp.edu.br/)
+* **Code::Blocks IDE - Documentação e Downloads Oficiais:** [Site oficial do Code::Blocks](https://www.codeblocks.org/)
+* **GNU Compiler Collection (GCC) - Documentação Oficial:** [Documentação do GCC](https://gcc.gnu.org/onlinedocs/)
+* **MinGW-w64 - Ambiente GCC para Windows:** [Site oficial do MinGW-w64](https://www.mingw-w64.org/)
+* **ISO/IEC 9899 - Especificação Oficial da Linguagem de Programação C:** [Página oficial da norma ISO/IEC 9899](https://www.iso.org/standard/74528.html)
+* **Brasil - Lei Geral de Proteção de Dados Pessoais (LGPD - Lei nº 13.709/2018):** [Texto oficial da Lei nº 13.709/2018 no Planalto](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)
+* **Instituto Federal de Educação, Ciência e Tecnologia de São Paulo (IFSP Câmpus Campinas):** [Portal do IFSP Câmpus Campinas](https://cmp.ifsp.edu.br/)
