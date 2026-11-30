@@ -1,4 +1,4 @@
-# Central PetCamp - Prova de Conceito (PoC) em C
+# Central PetCamp - Plataforma Integrada de Proteção e Bem-estar Animal
 
 Aplicação de console desenvolvida em **linguagem C** no ambiente **Code::Blocks** (`CentralPetCamp.cbp`) como Prova de Conceito (PoC) do projeto de extensão **Central PetCamp: Plataforma Integrada de Proteção e Bem-Estar Animal**, do curso superior de **Tecnologia em Análise e Desenvolvimento de Sistemas (TADS)** do **IFSP Câmpus Campinas** (1º Semestre de 2026).
 
