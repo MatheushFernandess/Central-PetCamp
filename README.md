@@ -2,7 +2,7 @@
 
 Aplicação de console desenvolvida em **linguagem C** no ambiente **Code::Blocks** (`CentralPetCamp.cbp`) como Prova de Conceito (PoC) do projeto de extensão **Central PetCamp: Plataforma Integrada de Proteção e Bem-Estar Animal**, do curso superior de **Tecnologia em Análise e Desenvolvimento de Sistemas (TADS)** do **IFSP Câmpus Campinas** (1º Semestre de 2026).
 
-O projeto tem como objetivo centralizar e fortalecer a conexão entre ONGs de proteção animal, protetores independentes, doadores, adotantes e voluntários, validando na prática a arquitetura lógica, as regras de integridade e os fluxos essenciais antes da evolução futura da plataforma para aplicação web e banco de dados relacional.
+O projeto tem como objetivo centralizar, validar e fortalecer a conexão entre ONGs de proteção animal, protetores independentes, doadores, adotantes, padrinhos e voluntários, validando na prática a arquitetura lógica, as regras de integridade e os fluxos essenciais antes da evolução futura da plataforma para aplicação web e banco de dados relacional.
 
 ---
 
@@ -16,7 +16,7 @@ O projeto tem como objetivo centralizar e fortalecer a conexão entre ONGs de pr
 
 ## Funcionalidades Implementadas (PoC)
 
-A aplicação opera por meio de um menu interativo no console com cinco módulos principais:
+A aplicação opera por meio de um menu interativo no console com cinco módulos operacionais principais:
 
 1. **Cadastro de Responsáveis:** registro de ONGs e protetores independentes com validação de código identificador positivo e único.
 2. **Cadastro de Animais:** registro de animais vinculados obrigatoriamente a um responsável válido, com controle de limite de vagas e estado inicial disponível.
@@ -26,39 +26,40 @@ A aplicação opera por meio de um menu interativo no console com cinco módulos
 
 ---
 
-## Estrutura de Arquivos do Repositório
+## Como Funciona o Armazenamento
 
-```text
-Central-PetCamp/
-├── main.c                 # Código-fonte principal da Prova de Conceito em C
-├── CentralPetCamp.cbp     # Arquivo de projeto do Code::Blocks (opcional)
-├── responsaveis.txt       # Arquivo local gerado automaticamente para responsáveis
-├── animais.txt            # Arquivo local gerado automaticamente para animais
-└── README.md              # Documentação e guia de compilação e execução
-```
+Os registros são persistidos localmente em dois arquivos de texto criados na pasta de execução do programa caso ainda não existam:
 
-> **Nota sobre persistência:** Nesta etapa acadêmica inicial (PoC), os registros são armazenados localmente em `responsaveis.txt` e `animais.txt` para permitir testes contínuos entre execuções. Na evolução futura do produto, esse armazenamento será migrado para um banco de dados relacional em ambiente web.
+* `responsaveis.txt`: armazena os dados cadastrais dos responsáveis (ONGs e protetores independentes).
+* `animais.txt`: armazena os registros dos animais cadastrados, seus vínculos com responsáveis e seu estado de disponibilidade.
+
+Ao iniciar, o programa prepara as estruturas em memória, verifica os arquivos e carrega os registros existentes. Durante a execução, valida as regras de integridade e, ao encerrar pelo menu principal, salva os dados atualizados nos arquivos.
+
+> **Importante:** Os arquivos `responsaveis.txt` e `animais.txt` devem ser mantidos na mesma pasta de execução do programa. Caso sejam removidos ou movidos, o sistema iniciará novos arquivos vazios. Na evolução futura da plataforma, essa persistência local será migrada para um banco de dados relacional em ambiente web.
 
 ---
 
-## Como Compilar e Executar no Code::Blocks
+## Instalação do Code::Blocks e do Compilador C
 
-### Pré-requisitos
-* **Code::Blocks** instalado com o compilador **GNU GCC Compiler** (no Windows, recomenda-se a versão com MinGW incluído, disponível em [codeblocks.org](https://www.codeblocks.org/downloads/binaries/)).
+O **Code::Blocks** é uma IDE (Ambiente de Desenvolvimento Integrado) que permite editar códigos-fonte e gerenciar projetos em C/C++, utilizando um compilador como o **GNU GCC** para gerar o programa executável.
 
-### Passo a passo
-1. Baixe ou clone este repositório no seu computador.
-2. Abra o **Code::Blocks**.
-3. Caso o repositório contenha o arquivo `CentralPetCamp.cbp`, clique em **File > Open...** e selecione-o.
-   * *Alternativa a partir de `main.c`:* crie um novo projeto em **File > New > Project... > Console application > C**, substitua o conteúdo do `main.c` gerado pelo `main.c` deste repositório e salve (`Ctrl + S`).
-4. Clique em **Build > Build and Run** (ou pressione **F9**) para compilar e executar o programa no terminal.
-5. Ao encerrar pelo menu principal, os arquivos `responsaveis.txt` e `animais.txt` serão atualizados na pasta de execução do projeto.
+* **Página oficial de downloads:** [https://www.codeblocks.org/downloads/binaries/](https://www.codeblocks.org/downloads/binaries/)
 
-### Compilação via Terminal (Opcional)
-Caso prefira compilar diretamente via linha de comando com o GCC:
+### Windows
+Para ambientes Windows, a forma mais simples é instalar o pacote do Code::Blocks que já inclui o compilador **MinGW / GNU GCC**:
 
-```bash
-gcc main.c -o CentralPetCamp
-./CentralPetCamp
-```
-*(No Windows, execute `CentralPetCamp.exe`.)*
+1. Acesse a [página oficial de versões binárias](https://www.codeblocks.org/downloads/binaries/).
+2. Na seção **Microsoft Windows (64 bit)**, baixe o instalador terminado em `mingw-setup.exe` (por exemplo, `codeblocks-25.03mingw-setup.exe`).
+3. Execute o instalador `.exe` e avance mantendo os componentes padrão selecionados, garantindo que o **MinGW / GCC** esteja marcado.
+4. Ao finalizar, abra o **Code::Blocks**.
+5. Caso apareça a janela de detecção de compiladores, selecione **GNU GCC Compiler** e confirme em **OK**.
+
+### macOS
+*Atenção:* conforme informado na página oficial do projeto, as versões recentes do Code::Blocks para macOS apresentam limitações de manutenção e podem ter instabilidades dependendo da versão do sistema operacional.
+
+Para configurar o ambiente no macOS:
+
+1. Acesse a [página oficial de versões binárias](https://www.codeblocks.org/downloads/binaries/) e baixe o arquivo `.dmg` na seção **Mac** (ou utilize o compilador diretamente pelo Terminal).
+2. Instale as ferramentas de linha de comando da Apple executando no **Terminal**:
+   ```bash
+   xcode-select --install
