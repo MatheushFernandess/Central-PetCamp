@@ -1,0 +1,886 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
+#include <locale.h>
+#include <string.h>
+
+#define NUM_MAX_CAD 1024
+
+typedef struct {
+    int ocupado;
+    int codigo;
+    char tipo;
+    char nome[100];
+    char telefone[30];
+    char pix[100];
+} Responsavel;
+
+typedef struct {
+    int ocupado;
+    int codigo;
+    int codigo_responsavel;
+    char nome[100];
+    char especie[30];
+    char situacao;
+    float valor_arrecadado;
+} Animal;
+
+Responsavel vetor_responsaveis[NUM_MAX_CAD];
+int total_responsaveis = 0;
+char caminho_arquivo_responsaveis[256] = "responsaveis.txt";
+
+Animal vetor_animais[NUM_MAX_CAD];
+int total_animais = 0;
+char caminho_arquivo_animais[256] = "animais.txt";
+
+void limpar_buffer();
+int tela_mensagem(char *mensagem);
+int leia_inteiro_positivo(char *rotulo);
+void leia_texto(char *rotulo, char *str, int min_tam, int max_tam);
+char leia_opcao_char(char *rotulo, char op1, char op2, char *erro_msg);
+float leia_valor(char *rotulo, float valor_minimo);
+void converter_para_minusculo(char *destino, const char *origem);
+
+void responsavel_salvar_dados_arquivo();
+void animal_salvar_dados_arquivo();
+void exibir_ficha_responsavel(Responsavel resp);
+void exibir_ficha_animal(Animal dados);
+
+// --- Utilitários e leitura ---
+
+void limpar_buffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+int tela_mensagem(char *mensagem) {
+    char ch;
+    do {
+        printf("%s (s/n): ", mensagem);
+        scanf(" %c", &ch);
+        limpar_buffer();
+        ch = toupper((unsigned char)ch);
+        if (ch != 'S' && ch != 'N') {
+            printf("ERRO: Digite apenas 's' ou 'n'!\n");
+        }
+    } while (ch != 'S' && ch != 'N');
+    return (ch == 'S') ? 1 : 0;
+}
+
+int leia_inteiro_positivo(char *rotulo) {
+    int valor, erro;
+    do {
+        printf("\n%s", rotulo);
+        erro = scanf("%d", &valor);
+        limpar_buffer();
+        if (erro != 1 || valor <= 0) {
+            printf("ERRO: Digite um número inteiro positivo válido!\n");
+            erro = 0;
+        }
+    } while (!erro);
+    return valor;
+}
+
+void leia_texto(char *rotulo, char *str, int min_tam, int max_tam) {
+    char formato[20];
+    int tam;
+    sprintf(formato, " %%%d[^\n]", max_tam);
+    do {
+        printf("\n%s", rotulo);
+        scanf(formato, str);
+        limpar_buffer();
+        tam = strlen(str);
+        if (tam < min_tam || tam > max_tam) {
+            printf("ERRO: O texto deve ter entre %d e %d caracteres!\n", min_tam, max_tam);
+        }
+    } while (tam < min_tam || tam > max_tam);
+}
+
+char leia_opcao_char(char *rotulo, char op1, char op2, char *erro_msg) {
+    char str[3], ch = ' ';
+    int valido;
+    do {
+        valido = 0;
+        printf("\n%s", rotulo);
+        scanf(" %2[^\n]", str);
+        limpar_buffer();
+        if (strlen(str) == 1) {
+            ch = toupper((unsigned char)str[0]);
+            if (ch == op1 || ch == op2) valido = 1;
+        }
+        if (!valido) printf("%s\n", erro_msg);
+    } while (!valido);
+    return ch;
+}
+
+float leia_valor(char *rotulo, float valor_minimo) {
+    float valor;
+    int erro;
+    do {
+        printf("\n%s", rotulo);
+        erro = scanf("%f", &valor);
+        limpar_buffer();
+        if (erro != 1 || valor < valor_minimo) {
+            printf("ERRO: Digite um valor maior ou igual a R$ %.2f!\n", valor_minimo);
+            erro = 0;
+        }
+    } while (!erro);
+    return valor;
+}
+
+void converter_para_minusculo(char *destino, const char *origem) {
+    int i = 0;
+    while (origem[i] != '\0') {
+        destino[i] = tolower((unsigned char)origem[i]);
+        i++;
+    }
+    destino[i] = '\0';
+}
+
+// --- Responsáveis ---
+
+void responsavel_inicializar() {
+    total_responsaveis = 0;
+    for (int i = 0; i < NUM_MAX_CAD; i++) vetor_responsaveis[i].ocupado = 0;
+}
+
+void responsavel_inserir(Responsavel resp) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 0) {
+            vetor_responsaveis[i] = resp;
+            vetor_responsaveis[i].ocupado = 1;
+            total_responsaveis++;
+            responsavel_salvar_dados_arquivo();
+            printf("\nONG / Protetor cadastrado com sucesso!\n");
+            system("pause");
+            return;
+        }
+    }
+}
+
+Responsavel responsavel_pesquisar(int codigo) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1 && vetor_responsaveis[i].codigo == codigo) {
+            return vetor_responsaveis[i];
+        }
+    }
+    Responsavel vazio = {0};
+    return vazio;
+}
+
+int responsavel_buscar_por_nome(char *nome_busca, int exibir, int *primeiro_codigo) {
+    int encontrados = 0;
+    char busca_min[100], atual_min[100];
+    converter_para_minusculo(busca_min, nome_busca);
+    if (primeiro_codigo) *primeiro_codigo = -1;
+
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1) {
+            converter_para_minusculo(atual_min, vetor_responsaveis[i].nome);
+            if (strstr(atual_min, busca_min) != NULL) {
+                if (encontrados == 0 && primeiro_codigo) *primeiro_codigo = vetor_responsaveis[i].codigo;
+                if (exibir) exibir_ficha_responsavel(vetor_responsaveis[i]);
+                encontrados++;
+            }
+        }
+    }
+    return encontrados;
+}
+
+int responsavel_atualizar(Responsavel resp) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1 && vetor_responsaveis[i].codigo == resp.codigo) {
+            vetor_responsaveis[i] = resp;
+            vetor_responsaveis[i].ocupado = 1;
+            responsavel_salvar_dados_arquivo();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int responsavel_possui_animais(int codigo_resp) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1 && vetor_animais[i].codigo_responsavel == codigo_resp) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int responsavel_remover(int codigo) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1 && vetor_responsaveis[i].codigo == codigo) {
+            vetor_responsaveis[i].ocupado = 0;
+            total_responsaveis--;
+            responsavel_salvar_dados_arquivo();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void responsavel_inicializar_arquivo() {
+    FILE *fp = fopen(caminho_arquivo_responsaveis, "r");
+    if (fp == NULL) {
+        fp = fopen(caminho_arquivo_responsaveis, "w");
+        if (fp != NULL) {
+            fprintf(fp, "%d\n", total_responsaveis);
+            fclose(fp);
+        }
+    } else {
+        fclose(fp);
+    }
+}
+
+void responsavel_carregar_dados_arquivo() {
+    FILE *fp = fopen(caminho_arquivo_responsaveis, "r");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo de responsáveis!\n");
+        exit(EXIT_FAILURE);
+    }
+    int qtd = 0;
+    if (fscanf(fp, "%d", &qtd) != 1 || qtd < 0) qtd = 0;
+    if (qtd > NUM_MAX_CAD) qtd = NUM_MAX_CAD;
+
+    total_responsaveis = 0;
+    for (int i = 0; i < qtd; i++) {
+        Responsavel resp = {0};
+        if (fscanf(fp, "%d", &resp.codigo) != 1) break;
+        if (fscanf(fp, " %c", &resp.tipo) != 1) break;
+        if (fscanf(fp, " %99[^\n]", resp.nome) != 1) break;
+        if (fscanf(fp, " %29[^\n]", resp.telefone) != 1) break;
+        if (fscanf(fp, " %99[^\n]", resp.pix) != 1) break;
+        resp.ocupado = 1;
+        vetor_responsaveis[total_responsaveis++] = resp;
+    }
+    fclose(fp);
+}
+
+void responsavel_salvar_dados_arquivo() {
+    FILE *fp = fopen(caminho_arquivo_responsaveis, "w");
+    if (fp == NULL) {
+        printf("Erro ao salvar o arquivo de responsáveis!\n");
+        exit(EXIT_FAILURE);
+    }
+    fprintf(fp, "%d\n", total_responsaveis);
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1) {
+            fprintf(fp, "%d\n%c\n%s\n%s\n%s\n",
+                    vetor_responsaveis[i].codigo, vetor_responsaveis[i].tipo,
+                    vetor_responsaveis[i].nome, vetor_responsaveis[i].telefone, vetor_responsaveis[i].pix);
+        }
+    }
+    fclose(fp);
+}
+
+// --- Animais ---
+
+void animal_inicializar() {
+    total_animais = 0;
+    for (int i = 0; i < NUM_MAX_CAD; i++) vetor_animais[i].ocupado = 0;
+}
+
+void animal_inserir(Animal animal) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 0) {
+            vetor_animais[i] = animal;
+            vetor_animais[i].ocupado = 1;
+            total_animais++;
+            animal_salvar_dados_arquivo();
+            printf("\nAnimal cadastrado com sucesso!\n");
+            system("pause");
+            return;
+        }
+    }
+}
+
+Animal animal_pesquisar(int codigo) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1 && vetor_animais[i].codigo == codigo) {
+            return vetor_animais[i];
+        }
+    }
+    Animal vazio = {0};
+    return vazio;
+}
+
+int animal_buscar_por_nome(char *nome_busca, int exibir, int *primeiro_codigo) {
+    int encontrados = 0;
+    char busca_min[100], atual_min[100];
+    converter_para_minusculo(busca_min, nome_busca);
+    if (primeiro_codigo) *primeiro_codigo = -1;
+
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1) {
+            converter_para_minusculo(atual_min, vetor_animais[i].nome);
+            if (strstr(atual_min, busca_min) != NULL) {
+                if (encontrados == 0 && primeiro_codigo) *primeiro_codigo = vetor_animais[i].codigo;
+                if (exibir) exibir_ficha_animal(vetor_animais[i]);
+                encontrados++;
+            }
+        }
+    }
+    return encontrados;
+}
+
+int animal_atualizar(Animal animal) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1 && vetor_animais[i].codigo == animal.codigo) {
+            vetor_animais[i] = animal;
+            vetor_animais[i].ocupado = 1;
+            animal_salvar_dados_arquivo();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int animal_registrar_adocao(int codigo) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1 && vetor_animais[i].codigo == codigo) {
+            vetor_animais[i].situacao = 'A';
+            animal_salvar_dados_arquivo();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int animal_registrar_doacao(int codigo, float valor) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1 && vetor_animais[i].codigo == codigo) {
+            vetor_animais[i].valor_arrecadado += valor;
+            animal_salvar_dados_arquivo();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int animal_remover(int codigo) {
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1 && vetor_animais[i].codigo == codigo) {
+            vetor_animais[i].ocupado = 0;
+            total_animais--;
+            animal_salvar_dados_arquivo();
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void animal_inicializar_arquivo() {
+    FILE *fp = fopen(caminho_arquivo_animais, "r");
+    if (fp == NULL) {
+        fp = fopen(caminho_arquivo_animais, "w");
+        if (fp != NULL) {
+            fprintf(fp, "%d\n", total_animais);
+            fclose(fp);
+        }
+    } else {
+        fclose(fp);
+    }
+}
+
+void animal_carregar_dados_arquivo() {
+    FILE *fp = fopen(caminho_arquivo_animais, "r");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo de animais!\n");
+        exit(EXIT_FAILURE);
+    }
+    int qtd = 0;
+    if (fscanf(fp, "%d", &qtd) != 1 || qtd < 0) qtd = 0;
+    if (qtd > NUM_MAX_CAD) qtd = NUM_MAX_CAD;
+
+    total_animais = 0;
+    for (int i = 0; i < qtd; i++) {
+        Animal animal = {0};
+        if (fscanf(fp, "%d", &animal.codigo) != 1) break;
+        if (fscanf(fp, "%d", &animal.codigo_responsavel) != 1) break;
+        if (fscanf(fp, " %99[^\n]", animal.nome) != 1) break;
+        if (fscanf(fp, " %29[^\n]", animal.especie) != 1) break;
+        if (fscanf(fp, " %c", &animal.situacao) != 1) break;
+        if (fscanf(fp, "%f", &animal.valor_arrecadado) != 1) break;
+        animal.ocupado = 1;
+        vetor_animais[total_animais++] = animal;
+    }
+    fclose(fp);
+}
+
+void animal_salvar_dados_arquivo() {
+    FILE *fp = fopen(caminho_arquivo_animais, "w");
+    if (fp == NULL) {
+        printf("Erro ao salvar o arquivo de animais!\n");
+        exit(EXIT_FAILURE);
+    }
+    fprintf(fp, "%d\n", total_animais);
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1) {
+            fprintf(fp, "%d\n%d\n%s\n%s\n%c\n%.2f\n",
+                    vetor_animais[i].codigo, vetor_animais[i].codigo_responsavel,
+                    vetor_animais[i].nome, vetor_animais[i].especie,
+                    vetor_animais[i].situacao, vetor_animais[i].valor_arrecadado);
+        }
+    }
+    fclose(fp);
+}
+
+// --- Telas ---
+
+void listar_responsaveis_resumo() {
+    printf("\n--- ONGs e Protetores Cadastrados ---\n");
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1) {
+            printf("[%d] %s (%s)\n", vetor_responsaveis[i].codigo, vetor_responsaveis[i].nome,
+                   (vetor_responsaveis[i].tipo == 'O') ? "ONG/Abrigo" : "Protetor");
+        }
+    }
+    printf("-------------------------------------\n");
+}
+
+void listar_animais_resumo() {
+    printf("\n--- Animais Cadastrados ---\n");
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1) {
+            printf("[%d] %s - %s (%s)\n", vetor_animais[i].codigo, vetor_animais[i].nome,
+                   vetor_animais[i].especie, (vetor_animais[i].situacao == 'D') ? "Disponível" : "Adotado");
+        }
+    }
+    printf("-----------------------------\n");
+}
+
+void exibir_ficha_responsavel(Responsavel resp) {
+    printf("\n--- Ficha da ONG / Protetor ---\n");
+    printf("Código:   %d\n", resp.codigo);
+    printf("Tipo:     %s\n", (resp.tipo == 'O') ? "ONG / Abrigo" : "Protetor Independente");
+    printf("Nome:     %s\n", resp.nome);
+    printf("Contato:  %s\n", resp.telefone);
+    printf("PIX:      %s\n", resp.pix);
+}
+
+void exibir_ficha_animal(Animal dados) {
+    Responsavel resp = responsavel_pesquisar(dados.codigo_responsavel);
+    printf("\n--- Ficha do Animal ---\n");
+    printf("Código:       %d\n", dados.codigo);
+    printf("Nome:         %s (%s)\n", dados.nome, dados.especie);
+    printf("Situação:     %s\n", (dados.situacao == 'D') ? "Disponível para Adoção" : "Adotado");
+    if (resp.ocupado == 1) {
+        printf("Responsável:  [%d] %s (%s)\n", resp.codigo, resp.nome,
+               (resp.tipo == 'O') ? "ONG / Abrigo" : "Protetor Independente");
+        printf("Contato:      %s\n", resp.telefone);
+        printf("Chave PIX:    %s\n", resp.pix);
+    } else {
+        printf("Responsável:  Sem vínculo (Cód. %d)\n", dados.codigo_responsavel);
+    }
+    printf("Doações:      R$ %.2f arrecadados\n", dados.valor_arrecadado);
+}
+
+int tela_menu_opcoes() {
+    int opcao;
+    system("cls");
+    printf("====================================================\n");
+    printf("                  Central PetCamp\n");
+    printf("====================================================\n");
+    printf("1 - Cadastrar ONG / Abrigo ou Protetor Independente\n");
+    printf("2 - Cadastrar Animal\n");
+    printf("3 - Consultar / Gerenciar Cadastros (Pesquisar, Editar, Remover)\n");
+    printf("4 - Adotar Animal ou Fazer Doação via PIX\n");
+    printf("5 - Relatório Geral da Rede\n");
+    printf("6 - Sair\n");
+    printf("----------------------------------------------------\n");
+    printf("Escolha uma opção: ");
+    if (scanf("%d", &opcao) != 1) opcao = -1;
+    limpar_buffer();
+    return opcao;
+}
+
+void tela_cadastrar_responsavel() {
+    do {
+        system("cls");
+        printf("=== 1 - CADASTRAR ONG / ABRIGO OU PROTETOR ===\n");
+        if (total_responsaveis >= NUM_MAX_CAD) {
+            printf("\nERRO: Limite máximo atingido!\n");
+            system("pause");
+            break;
+        }
+        Responsavel resp = {0};
+        resp.codigo = leia_inteiro_positivo("Digite um código numérico para a ONG/Protetor (ex: 10): ");
+        if (responsavel_pesquisar(resp.codigo).ocupado == 1) {
+            printf("\nERRO: Já existe cadastro com o código %d!\n", resp.codigo);
+            system("pause");
+            continue;
+        }
+        resp.tipo = leia_opcao_char("Tipo - [O] ONG/Abrigo ou [P] Protetor Independente: ", 'O', 'P',
+                                    "ERRO: Digite apenas 'O' ou 'P'!");
+        leia_texto(resp.tipo == 'O' ? "Digite o nome da ONG ou Abrigo: " : "Digite o nome do Protetor Independente: ",
+                   resp.nome, 3, 99);
+        leia_texto("Digite o telefone / WhatsApp de contato: ", resp.telefone, 8, 29);
+        leia_texto("Digite a Chave PIX para doações: ", resp.pix, 5, 99);
+        responsavel_inserir(resp);
+    } while (tela_mensagem("\nGostaria de cadastrar outra ONG ou Protetor?") == 1);
+}
+
+void tela_cadastrar_animal() {
+    do {
+        system("cls");
+        printf("=== 2 - CADASTRAR ANIMAL ===\n");
+        if (total_responsaveis == 0) {
+            printf("\nAviso: Cadastre primeiro uma ONG/Abrigo ou Protetor na Opção 1.\n\n");
+            system("pause");
+            break;
+        }
+        if (total_animais >= NUM_MAX_CAD) {
+            printf("\nERRO: Limite máximo atingido!\n");
+            system("pause");
+            break;
+        }
+        listar_responsaveis_resumo();
+        int cod_resp = leia_inteiro_positivo("Digite o código da ONG ou Protetor responsável: ");
+        Responsavel resp = responsavel_pesquisar(cod_resp);
+        if (resp.ocupado == 0) {
+            printf("\nERRO: Não existe responsável com o código %d!\n", cod_resp);
+            system("pause");
+            continue;
+        }
+        Animal animal = {0};
+        animal.codigo_responsavel = cod_resp;
+        animal.codigo = leia_inteiro_positivo("Digite um código numérico para o animal (ex: 101): ");
+        if (animal_pesquisar(animal.codigo).ocupado == 1) {
+            printf("\nERRO: Já existe um animal com o código %d!\n", animal.codigo);
+            system("pause");
+            continue;
+        }
+        leia_texto("Digite o nome do animal: ", animal.nome, 2, 99);
+        leia_texto("Digite a espécie (ex: Cachorro, Gato): ", animal.especie, 3, 29);
+        animal.situacao = 'D';
+        animal_inserir(animal);
+    } while (tela_mensagem("\nGostaria de cadastrar outro animal?") == 1);
+}
+
+void sub_consultar_gerenciar_animal() {
+    int tipo_busca, codigo = -1, acao;
+    system("cls");
+    printf("--- CONSULTAR / GERENCIAR ANIMAL ---\n\n");
+    if (total_animais == 0) {
+        printf("Nenhum animal cadastrado no momento.\n\n");
+        system("pause");
+        return;
+    }
+    printf("1 - Por Código\n2 - Por Nome\nOpção: ");
+    if (scanf("%d", &tipo_busca) != 1 || (tipo_busca != 1 && tipo_busca != 2)) {
+        limpar_buffer();
+        printf("\nERRO: Opção inválida!\n\n");
+        system("pause");
+        return;
+    }
+    limpar_buffer();
+    listar_animais_resumo();
+
+    if (tipo_busca == 1) {
+        codigo = leia_inteiro_positivo("Digite o código do animal: ");
+    } else {
+        char nome_busca[100];
+        int primeiro_cod = -1;
+        leia_texto("Digite o nome (ou parte do nome) do animal: ", nome_busca, 1, 99);
+        int encontrados = animal_buscar_por_nome(nome_busca, 0, &primeiro_cod);
+        if (encontrados == 0) {
+            printf("\nNenhum animal encontrado com '%s'!\n\n", nome_busca);
+            system("pause");
+            return;
+        } else if (encontrados == 1) {
+            codigo = primeiro_cod;
+        } else {
+            system("cls");
+            animal_buscar_por_nome(nome_busca, 1, NULL);
+            codigo = leia_inteiro_positivo("\nDigite o código do animal escolhido: ");
+        }
+    }
+
+    Animal dados = animal_pesquisar(codigo);
+    if (dados.ocupado == 0) {
+        printf("\nAnimal com código %d não encontrado!\n\n", codigo);
+        system("pause");
+        return;
+    }
+
+    system("cls");
+    exibir_ficha_animal(dados);
+    printf("\n1 - Vincular / Alterar Responsável\n2 - Editar Dados\n3 - Remover Animal\n0 - Voltar\nOpção: ");
+    if (scanf("%d", &acao) != 1) acao = -1;
+    limpar_buffer();
+
+    if (acao == 1) {
+        listar_responsaveis_resumo();
+        int cod_resp = leia_inteiro_positivo("Digite o código do responsável: ");
+        if (responsavel_pesquisar(cod_resp).ocupado == 0) {
+            printf("\nERRO: Responsável não encontrado!\n");
+        } else {
+            dados.codigo_responsavel = cod_resp;
+            if (animal_atualizar(dados)) printf("\nVínculo atualizado com sucesso!\n");
+        }
+    } else if (acao == 2) {
+        int campo;
+        printf("\n1 - Nome\n2 - Espécie\n3 - Situação\n4 - Todos\n0 - Cancelar\nOpção: ");
+        if (scanf("%d", &campo) != 1) campo = -1;
+        limpar_buffer();
+        if (campo == 1 || campo == 4) leia_texto("Novo nome: ", dados.nome, 2, 99);
+        if (campo == 2 || campo == 4) leia_texto("Nova espécie: ", dados.especie, 3, 29);
+        if (campo == 3 || campo == 4) {
+            dados.situacao = leia_opcao_char("Situação - [D] Disponível ou [A] Adotado: ", 'D', 'A',
+                                             "ERRO: Digite apenas 'D' ou 'A'!");
+        }
+        if (campo >= 1 && campo <= 4 && animal_atualizar(dados)) printf("\nDados atualizados!\n");
+    } else if (acao == 3) {
+        if (tela_mensagem("\nTem certeza que deseja remover este animal?") == 1) {
+            animal_remover(codigo);
+            printf("\nAnimal removido com sucesso!\n");
+        }
+    }
+    system("pause");
+}
+
+void sub_consultar_gerenciar_responsavel() {
+    int tipo_busca, codigo = -1, acao;
+    system("cls");
+    printf("--- CONSULTAR / GERENCIAR ONG OU PROTETOR ---\n\n");
+    if (total_responsaveis == 0) {
+        printf("Nenhum responsável cadastrado no momento.\n\n");
+        system("pause");
+        return;
+    }
+    printf("1 - Por Código\n2 - Por Nome\nOpção: ");
+    if (scanf("%d", &tipo_busca) != 1 || (tipo_busca != 1 && tipo_busca != 2)) {
+        limpar_buffer();
+        printf("\nERRO: Opção inválida!\n\n");
+        system("pause");
+        return;
+    }
+    limpar_buffer();
+    listar_responsaveis_resumo();
+
+    if (tipo_busca == 1) {
+        codigo = leia_inteiro_positivo("Digite o código do responsável: ");
+    } else {
+        char nome_busca[100];
+        int primeiro_cod = -1;
+        leia_texto("Digite o nome (ou parte do nome): ", nome_busca, 1, 99);
+        int encontrados = responsavel_buscar_por_nome(nome_busca, 0, &primeiro_cod);
+        if (encontrados == 0) {
+            printf("\nNenhum cadastro encontrado com '%s'!\n\n", nome_busca);
+            system("pause");
+            return;
+        } else if (encontrados == 1) {
+            codigo = primeiro_cod;
+        } else {
+            system("cls");
+            responsavel_buscar_por_nome(nome_busca, 1, NULL);
+            codigo = leia_inteiro_positivo("\nDigite o código escolhido: ");
+        }
+    }
+
+    Responsavel resp = responsavel_pesquisar(codigo);
+    if (resp.ocupado == 0) {
+        printf("\nResponsável com código %d não encontrado!\n\n", codigo);
+        system("pause");
+        return;
+    }
+
+    system("cls");
+    exibir_ficha_responsavel(resp);
+    printf("\n1 - Editar Dados\n2 - Remover Cadastro\n0 - Voltar\nOpção: ");
+    if (scanf("%d", &acao) != 1) acao = -1;
+    limpar_buffer();
+
+    if (acao == 1) {
+        int campo;
+        printf("\n1 - Nome\n2 - Telefone/WhatsApp\n3 - Chave PIX\n4 - Todos\n0 - Cancelar\nOpção: ");
+        if (scanf("%d", &campo) != 1) campo = -1;
+        limpar_buffer();
+        if (campo == 1 || campo == 4) leia_texto("Novo nome: ", resp.nome, 3, 99);
+        if (campo == 2 || campo == 4) leia_texto("Novo telefone/WhatsApp: ", resp.telefone, 8, 29);
+        if (campo == 3 || campo == 4) leia_texto("Nova Chave PIX: ", resp.pix, 5, 99);
+        if (campo >= 1 && campo <= 4 && responsavel_atualizar(resp)) printf("\nDados atualizados!\n");
+    } else if (acao == 2) {
+        if (responsavel_possui_animais(codigo) == 1) {
+            printf("\nERRO: Existem animais vinculados a '%s'. Remova ou transfira antes.\n", resp.nome);
+        } else if (tela_mensagem("\nTem certeza que deseja remover este cadastro?") == 1) {
+            responsavel_remover(codigo);
+            printf("\nCadastro removido com sucesso!\n");
+        }
+    }
+    system("pause");
+}
+
+void tela_consultar_gerenciar() {
+    int op;
+    do {
+        system("cls");
+        printf("=== 3 - CONSULTAR / GERENCIAR CADASTROS ===\n\n");
+        printf("1 - Animais\n2 - ONGs / Abrigos e Protetores\n0 - Voltar\nOpção: ");
+        if (scanf("%d", &op) != 1) op = -1;
+        limpar_buffer();
+        if (op == 1) sub_consultar_gerenciar_animal();
+        else if (op == 2) sub_consultar_gerenciar_responsavel();
+        else if (op != 0) {
+            printf("\nERRO: Opção inválida!\n");
+            system("pause");
+        }
+    } while (op != 0);
+}
+
+void tela_adotar_ou_apoiar() {
+    do {
+        int tipo_busca, codigo = -1, acao;
+        system("cls");
+        printf("=== 4 - ADOTAR ANIMAL OU FAZER DOAÇÃO VIA PIX ===\n\n");
+        printf("1 - Buscar por Código\n2 - Buscar por Nome\nOpção: ");
+        if (scanf("%d", &tipo_busca) != 1 || (tipo_busca != 1 && tipo_busca != 2)) {
+            limpar_buffer();
+            printf("\nERRO: Opção inválida!\n");
+            system("pause");
+            continue;
+        }
+        limpar_buffer();
+        listar_animais_resumo();
+
+        if (tipo_busca == 1) {
+            codigo = leia_inteiro_positivo("Digite o código do animal: ");
+        } else {
+            char nome_busca[100];
+            int primeiro_cod = -1;
+            leia_texto("Digite o nome (ou parte do nome) do animal: ", nome_busca, 1, 99);
+            int encontrados = animal_buscar_por_nome(nome_busca, 0, &primeiro_cod);
+            if (encontrados == 0) {
+                printf("\nNenhum animal encontrado com '%s'!\n", nome_busca);
+                system("pause");
+                continue;
+            } else if (encontrados == 1) {
+                codigo = primeiro_cod;
+            } else {
+                system("cls");
+                animal_buscar_por_nome(nome_busca, 1, NULL);
+                codigo = leia_inteiro_positivo("\nDigite o código do animal escolhido: ");
+            }
+        }
+
+        Animal dados = animal_pesquisar(codigo);
+        if (dados.ocupado == 0) {
+            printf("\nAnimal com código %d não encontrado!\n", codigo);
+            system("pause");
+            continue;
+        }
+
+        Responsavel resp = responsavel_pesquisar(dados.codigo_responsavel);
+        system("cls");
+        printf("Animal: [%d] %s (%s) | Situação: %s | Doações: R$ %.2f\n",
+               dados.codigo, dados.nome, dados.especie,
+               (dados.situacao == 'D') ? "Disponível" : "Adotado", dados.valor_arrecadado);
+        if (resp.ocupado == 1) printf("Responsável: %s | Contato: %s\n", resp.nome, resp.telefone);
+        else printf("Responsável: Sem vínculo\n");
+
+        printf("\n1 - Registrar Adoção\n2 - Fazer Doação via PIX\nOpção: ");
+        if (scanf("%d", &acao) != 1) acao = -1;
+        limpar_buffer();
+
+        if (acao == 1) {
+            if (dados.situacao == 'A') {
+                printf("\nAviso: Este animal já consta como ADOTADO!\n");
+            } else if (tela_mensagem("\nConfirmar o registro de adoção deste animal?") == 1 &&
+                       animal_registrar_adocao(codigo) == 1) {
+                printf("\nAdoção de '%s' registrada com sucesso!\n", dados.nome);
+            }
+        } else if (acao == 2) {
+            if (resp.ocupado == 0) {
+                printf("\nERRO: Vincule um responsável antes de doar via PIX (Opção 3).\n");
+            } else {
+                float doacao = leia_valor("Digite o valor da doação (R$): ", 1.0);
+                printf("\nBeneficiário: %s | PIX: %s | Valor: R$ %.2f\n", resp.nome, resp.pix, doacao);
+                if (tela_mensagem("Confirmar transferência PIX?") == 1 &&
+                    animal_registrar_doacao(codigo, doacao) == 1) {
+                    printf("\nDoação de R$ %.2f contabilizada para '%s'!\n", doacao, dados.nome);
+                }
+            }
+        } else {
+            printf("\nERRO: Opção inválida!\n");
+        }
+        system("pause");
+    } while (tela_mensagem("\nGostaria de realizar outra adoção ou doação?") == 1);
+}
+
+void tela_relatorio() {
+    int cont_ong = 0, cont_protetor = 0, cont_disp = 0, cont_adot = 0;
+    float soma_arrecadado = 0.0;
+
+    system("cls");
+    printf("=== 5 - RELATÓRIO GERAL DA REDE ===\n\n--- RESPONSÁVEIS (%d) ---\n", total_responsaveis);
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_responsaveis[i].ocupado == 1) {
+            printf("[%d] %s | %s | Tel: %s | PIX: %s\n",
+                   vetor_responsaveis[i].codigo, vetor_responsaveis[i].nome,
+                   (vetor_responsaveis[i].tipo == 'O') ? "ONG/Abrigo" : "Protetor",
+                   vetor_responsaveis[i].telefone, vetor_responsaveis[i].pix);
+            if (vetor_responsaveis[i].tipo == 'O') cont_ong++;
+            else cont_protetor++;
+        }
+    }
+
+    printf("\n--- ANIMAIS (%d) ---\n", total_animais);
+    for (int i = 0; i < NUM_MAX_CAD; i++) {
+        if (vetor_animais[i].ocupado == 1) {
+            Responsavel resp = responsavel_pesquisar(vetor_animais[i].codigo_responsavel);
+            printf("[%d] %s (%s) | Resp: %s | %s | PIX: R$ %.2f\n",
+                   vetor_animais[i].codigo, vetor_animais[i].nome, vetor_animais[i].especie,
+                   (resp.ocupado == 1) ? resp.nome : "Sem vínculo",
+                   (vetor_animais[i].situacao == 'D') ? "Disponível" : "Adotado",
+                   vetor_animais[i].valor_arrecadado);
+            if (vetor_animais[i].situacao == 'D') cont_disp++;
+            else cont_adot++;
+            soma_arrecadado += vetor_animais[i].valor_arrecadado;
+        }
+    }
+
+    printf("\n=== RESUMO ===\nONGs/Abrigos: %d | Protetores: %d\nDisponíveis: %d | Adotados: %d\nTotal arrecadado: R$ %.2f\n\n",
+           cont_ong, cont_protetor, cont_disp, cont_adot, soma_arrecadado);
+    system("pause");
+}
+
+int main() {
+    setlocale(LC_ALL, "portuguese");
+    system("chcp 1252 > null");
+
+    int sair = 0, opcao;
+    responsavel_inicializar();
+    responsavel_inicializar_arquivo();
+    responsavel_carregar_dados_arquivo();
+
+    animal_inicializar();
+    animal_inicializar_arquivo();
+    animal_carregar_dados_arquivo();
+
+    do {
+        opcao = tela_menu_opcoes();
+        switch (opcao) {
+            case 1: tela_cadastrar_responsavel(); break;
+            case 2: tela_cadastrar_animal(); break;
+            case 3: tela_consultar_gerenciar(); break;
+            case 4: tela_adotar_ou_apoiar(); break;
+            case 5: tela_relatorio(); break;
+            case 6:
+                system("cls");
+                printf("=== 6 - SAIR ===\n");
+                sair = tela_mensagem("\nDeseja mesmo encerrar o programa?");
+                break;
+            default:
+                printf("\nERRO: Opção inválida!\n");
+                system("pause");
+        }
+    } while (sair == 0);
+
+    responsavel_salvar_dados_arquivo();
+    animal_salvar_dados_arquivo();
+    system("cls");
+    printf("\nDados salvos em '%s' e '%s'. Fim da execução!\n",
+           caminho_arquivo_responsaveis, caminho_arquivo_animais);
+    return 0;
+}
